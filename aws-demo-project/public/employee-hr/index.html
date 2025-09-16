@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Employee HR - Home</title>
+  <link rel="stylesheet" href="hr.css">
+  <!-- 🚀 Prevent cached back navigation -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+    header { background: #28a745; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+    nav button { background: #fff; color: #28a745; font-weight: bold; border: none; padding: 8px 15px; margin-left: 10px; border-radius: 5px; cursor: pointer; }
+    nav button:hover { background: #e6e6e6; }
+    nav .logout-btn { background: #ff4d4d; color: #fff; }
+    nav .logout-btn:hover { background: #cc0000; }
+    main { padding: 20px; }
+    .links { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 30px; }
+    .links a { flex: 1 1 200px; background: #007bff; color: white; text-decoration: none; padding: 30px; text-align: center; border-radius: 10px; font-size: 1.2rem; transition: transform 0.2s; }
+    .links a:hover { transform: scale(1.05); background: #0056b3; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Employee HR</h1>
+  <nav>
+    <button type="button" onclick="window.location.href='../dashboard.html'">Dashboard</button>
+    <button type="button" class="logout-btn" onclick="logout()">Logout</button>
+  </nav>
+</header>
+
+<main>
+  <h2 id="welcome">Loading...</h2>
+  <p>Manage attendance, employees, and leave requests here.</p>
+
+  <div class="links">
+    <a href="attendance.html">Attendance</a>
+    <a href="employees.html">Employees</a>
+    <a href="leave.html">Leave Management</a>
+  </div>
+</main>
+
+<script>
+  function logout() {
+    sessionStorage.removeItem("token");
+    window.location.replace("../login.html"); // ✅ replace prevents back button
+  }
+
+  async function verifyToken() {
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+      window.location.replace("../login.html");
+      return;
+    }
+    try {
+      const res = await fetch("http://localhost:4000/api/dashboard", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("welcome").textContent = data.message;
+      } else {
+        sessionStorage.removeItem("token");
+        window.location.replace("../login.html");
+      }
+    } catch {
+      sessionStorage.removeItem("token");
+      window.location.replace("../login.html");
+    }
+  }
+
+  // 🚀 Run on normal load
+  verifyToken();
+
+  // 🚀 Also run when navigating back/forward
+  window.addEventListener("pageshow", function(event) {
+    if (event.persisted) {
+      verifyToken();
+    }
+  });
+
+  // 🚀 Extra safety: blank snapshot before storing in bfcache
+  window.addEventListener("pagehide", function(event) {
+    if (event.persisted) {
+      document.body.innerHTML = "";
+    }
+  });
+</script>
+</body>
+</html>

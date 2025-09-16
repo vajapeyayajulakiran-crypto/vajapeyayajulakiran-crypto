@@ -1,0 +1,77 @@
+/* task.css - Task Management module styles */
+
+body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+
+/* Header */
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px;
+  color: white;
+  background: #17a2b8;
+}
+
+/* Buttons */
+nav button {
+  background: #fff;
+  color: #17a2b8;
+  font-weight: bold;
+  border: none;
+  padding: 8px 15px;
+  margin-left: 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+nav button:hover { background: #e6e6e6; }
+nav .back-btn { background: #007bff; color: #fff; }
+nav .back-btn:hover { background: #0056b3; }
+
+/* Module links on index.html */
+.module-links {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+}
+.module-link {
+  flex: 1 1 200px;
+  padding: 40px;
+  color: white;
+  text-align: center;
+  font-size: 1.3rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.module-link:hover { transform: scale(1.05); }
+.tasklist-box { background: #28a745; }
+.createtask-box { background: #ffc107; color: #212529; }
+.taskboard-box { background: #6f42c1; }
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  background: white;
+  border-radius: 5px;
+  overflow: hidden;
+}
+th, td { padding: 12px; text-align: left; border-bottom: 1px solid #ddd; }
+th { background: #28a745; color: white; }
+tr:hover { background: #f1f1f1; }
+
+/* Forms */
+form { background: white; padding: 20px; border-radius: 10px; max-width: 600px; margin-top: 20px; }
+label { display: block; margin: 15px 0 5px; }
+input, select, textarea { width: 100%; padding: 8px; border-radius: 5px; border: 1px solid #ccc; }
+button { margin-top: 15px; padding: 10px 20px; border: none; border-radius: 5px; background: #28a745; color: white; cursor: pointer; }
+button:hover { background: #218838; }
+
+/* Task Board */
+.board { display: flex; gap: 20px; flex-wrap: wrap; margin-top: 20px; }
+.column { flex: 1 1 300px; background: white; padding: 15px; border-radius: 10px; min-height: 200px; }
+.column h3 { text-align: center; color: #17a2b8; }
+.task-card { background: #f1f1f1; padding: 10px; margin: 10px 0; border-radius: 5px; cursor: move; }

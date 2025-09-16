@@ -1,0 +1,107 @@
+/* hr.css - Styles for Employee HR module */
+
+/* General body */
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: #f4f6f9;
+}
+
+/* Header */
+header {
+  background: #28a745;
+  color: white;
+  padding: 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* Buttons in nav */
+nav button {
+  background: #fff;
+  color: #28a745;
+  font-weight: bold;
+  border: none;
+  padding: 8px 15px;
+  margin-left: 10px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+nav button:hover {
+  background: #e6e6e6;
+}
+nav .back-btn {
+  background: #007bff;
+  color: #fff;
+}
+nav .back-btn:hover {
+  background: #0056b3;
+}
+
+/* Main content */
+main {
+  padding: 20px;
+}
+
+/* Module boxes in index.html */
+.module-links {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-top: 30px;
+}
+.module-link {
+  flex: 1 1 200px;
+  padding: 40px;
+  color: white;
+  text-align: center;
+  font-size: 1.3rem;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.module-link:hover {
+  transform: scale(1.05);
+}
+
+/* Specific boxes colors */
+.employees-box { background: #17a2b8; }
+.attendance-box { background: #ffc107; color: #212529; }
+.leave-box { background: #6f42c1; }
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 20px;
+  background: white;
+  border-radius: 5px;
+  overflow: hidden;
+}
+th, td {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #ddd;
+}
+th { background: #28a745; color: white; }
+tr:hover { background: #f1f1f1; }
+
+/* Leave buttons */
+.approve-btn {
+  background: #28a745;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.reject-btn {
+  background: #dc3545;
+  color: white;
+  border: none;
+  padding: 5px 10px;
+  border-radius: 5px;
+  cursor: pointer;
+}

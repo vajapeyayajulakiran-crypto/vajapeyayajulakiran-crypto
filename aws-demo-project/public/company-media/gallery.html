@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Media Gallery</title>
+  <style>
+    body { font-family: Arial; margin: 0; background: #f4f6f9; }
+    header { background: #ffc107; color: #212529; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+    nav button { background: #007bff; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-left: 10px; }
+    nav button:hover { background: #0056b3; }
+    main { padding: 20px; }
+    .gallery { display: flex; flex-wrap: wrap; gap: 15px; }
+    .gallery-item { background: #fff; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); padding: 10px; width: 200px; text-align: center; }
+    .gallery-item img { max-width: 100%; border-radius: 5px; }
+  </style>
+  <script>
+    // --------- Early auth + anti-flash ---------
+    var token = null;
+    try { token = sessionStorage.getItem("token"); } catch(e) { token = null; }
+    try { document.documentElement.style.visibility = "hidden"; } catch(e) {}
+    if (!token) {
+      try { document.documentElement.style.display = "none"; } catch(e) {}
+      window.location.replace("../login.html");
+    } else {
+      try { document.documentElement.style.visibility = "visible"; } catch(e) {}
+    }
+    function blankBeforeCache(){ try{ document.body.innerHTML=""; }catch(e){} }
+    window.addEventListener("pagehide", blankBeforeCache, {capture:true});
+    window.addEventListener("unload", blankBeforeCache, {capture:true});
+    window.addEventListener("pageshow", function() {
+      token = sessionStorage.getItem("token");
+      if (!token) { document.documentElement.style.visibility="hidden"; window.location.replace("../login.html"); }
+      else { document.documentElement.style.display=""; document.documentElement.style.visibility="visible"; }
+    });
+    // ------------------------------------------
+  </script>
+</head>
+<body>
+<header>
+  <h1>Media Gallery</h1>
+  <nav>
+    <button onclick="window.location.replace('index.html')">Media Home</button>
+    <button onclick="window.location.replace('../dashboard.html')">Dashboard</button>
+  </nav>
+</header>
+<main>
+  <h2>Gallery</h2>
+  <div class="gallery" id="gallery"></div>
+</main>
+
+<script>
+  const container = document.getElementById("gallery");
+
+  // ✅ Always load 100 cute animals
+  function loadDefaultAnimals() {
+    for (let i = 1; i <= 100; i++) {
+      const div = document.createElement("div");
+      div.className = "gallery-item";
+      div.innerHTML = `
+        <img src="https://source.unsplash.com/200x200/?cute,animal&sig=${i}" alt="Cute animal ${i}">
+        <p>Cute Animal ${i}</p>
+      `;
+      container.appendChild(div);
+    }
+  }
+
+  // ✅ Try fetching uploaded media (if backend exists)
+  async function loadUploadedMedia() {
+    try {
+      const res = await fetch("http://localhost:4000/api/media", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      if (!res.ok) return; // fail silently
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        data.forEach(item => {
+          const div = document.createElement("div");
+          div.className = "gallery-item";
+          div.innerHTML = `
+            <img src="${item.url}" alt="${item.name}">
+            <p>${item.name}</p>
+          `;
+          container.prepend(div); // uploaded files show on top
+        });
+      }
+    } catch (err) {
+      console.warn("Backend not available, showing only default animals");
+    }
+  }
+
+  // 🚀 Load everything
+  loadDefaultAnimals();
+  loadUploadedMedia();
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+// Extract airline values using regex
+const matches = [...response.body.matchAll(/<input type="hidden" value="(.*?)" name="airline">/g)];
+const airlines = Array.from(new Set(matches.map(match => match[1]))); // Ensure uniqueness
+
+if (airlines.length === 0) {
+  throw new Error(`No airlines found for VU ${__VU}`);
+}
+
+// Randomly select an airline
+const selectedAirline = airlines[Math.floor(Math.random() * airlines.length)];
+
+vars['SelectedAirline'] = selectedAirline;
+
+console.log(`Randomly selected airline: ${selectedAirline}`);

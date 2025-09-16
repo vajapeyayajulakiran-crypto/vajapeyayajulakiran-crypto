@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance - Employee HR</title>
+  <link rel="stylesheet" href="hr.css" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+
+  <script>
+    // --------- Early auth + anti-flash ---------
+    var token = null;
+    try { token = sessionStorage.getItem("token"); } catch(e) { token = null; }
+
+    try { document.documentElement.style.visibility = "hidden"; } catch(e) {}
+
+    if (!token) {
+      try { document.documentElement.style.display = "none"; } catch(e) {}
+      window.location.replace("../login.html");
+    } else {
+      try { document.documentElement.style.visibility = "visible"; } catch(e) {}
+    }
+
+    function blankBeforeCache() {
+      try { document.body.innerHTML = ""; } catch(e) {}
+    }
+    window.addEventListener("pagehide", blankBeforeCache, {capture:true});
+    window.addEventListener("unload", blankBeforeCache, {capture:true});
+
+    window.addEventListener("pageshow", function() {
+      try {
+        token = sessionStorage.getItem("token");
+        if (!token) {
+          document.documentElement.style.visibility = "hidden";
+          window.location.replace("../login.html");
+        } else {
+          document.documentElement.style.display = "";
+          document.documentElement.style.visibility = "visible";
+        }
+      } catch(e) {
+        document.documentElement.style.visibility = "hidden";
+        window.location.replace("../login.html");
+      }
+    });
+    // ------------------------------------------
+  </script>
+</head>
+<body>
+<header>
+  <h1>Attendance</h1>
+  <nav>
+    <button type="button" onclick="window.location.replace('../dashboard.html')">Dashboard</button>
+    <button type="button" class="logout-btn" onclick="logout()">Logout</button>
+  </nav>
+</header>
+<main>
+  <h2 id="welcome">Loading...</h2>
+  <p>Attendance page – protected.</p>
+</main>
+
+<script>
+  function logout() {
+    sessionStorage.removeItem("token");
+    window.location.replace("../login.html");
+  }
+
+  async function verifyToken() {
+    const token = sessionStorage.getItem("token");
+    if (!token) return;
+
+    try {
+      const res = await fetch("http://localhost:4000/api/dashboard", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("welcome").textContent = data.message;
+      } else {
+        sessionStorage.removeItem("token");
+        window.location.replace("../login.html");
+      }
+    } catch {
+      sessionStorage.removeItem("token");
+      window.location.replace("../login.html");
+    }
+  }
+
+  verifyToken();
+</script>
+</body>
+</html>

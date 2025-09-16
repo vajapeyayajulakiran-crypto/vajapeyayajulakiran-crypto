@@ -1,0 +1,19 @@
+# Ignore dependencies
+node_modules/
+
+# Ignore logs
+*.log
+
+# Ignore secret config (even if not created yet)
+.env
+
+# Ignore editor junk
+.vscode/
+.idea/
+
+# Ignore OS junk
+.DS_Store
+
+# Ignore build folders (if any)
+dist/
+build/

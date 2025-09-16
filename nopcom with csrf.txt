@@ -1,0 +1,252 @@
+import { sleep, check, group } from 'k6';
+import http from 'k6/http';
+import { Trend } from 'k6/metrics';
+// import { htmlReport } from 'https://raw.githubusercontent.com/benc-uk/k6-reporter/main/dist/bundle.js';
+
+// Custom trends
+let page1ResponseTime = new Trend('page_1_response_time');
+let page2ResponseTime = new Trend('page_2_response_time');
+let page3ResponseTime = new Trend('page_3_response_time');
+let finalTransactionTime = new Trend('final_transaction_time');
+
+export const options = {
+  vus: 1,
+  iterations: 1,
+  thresholds: {
+    http_req_duration: ['p(95)<1000'],
+    checks: ['rate>0.0'],
+    page_1_response_time: ['avg<800', 'p(95)<1000'],
+    page_2_response_time: ['avg<1000', 'p(95)<1200'],
+    page_3_response_time: ['avg<800', 'p(95)<1000'],
+    final_transaction_time: ['max<8000'], 
+  },
+  cloud: {
+    distribution: {
+      'amazon:us:ashburn': { loadZone: 'amazon:us:ashburn', percent: 100 },
+    },
+    apm: [],
+  },
+};
+
+
+export default function () {
+  const transactionStart = Date.now();
+  let response;
+  let csrfToken = null;
+
+
+   // Page 1 - Login
+  group('page_1 - GET login page', function () {
+    response = http.get('https://admin-demo.nopcommerce.com/login?ReturnUrl=%2Fadmin%2F', {
+      headers: {
+        accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'accept-encoding': 'gzip, deflate, br, zstd',
+        'accept-language': 'en-US,en;q=0.9',
+        'cache-control': 'max-age=0',
+        priority: 'u=0, i',
+        'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'none',
+        'sec-fetch-user': '?1',
+        'upgrade-insecure-requests': '1',
+      },
+    });
+
+    check(response, {
+  'Welcome, please sign in!': res =>
+    res.status === 200 && res.body.includes('Welcome, please sign in!'),
+});
+
+// Extract CSRF token
+const tokenMatch = response.body.match(/name="__RequestVerificationToken" type="hidden" value="([^"]+)"/);
+csrfToken = tokenMatch ? tokenMatch[1] : null;
+
+check(null, {
+  'CSRF token extracted': () => csrfToken !== null,
+});
+
+console.log(`Extracted CSRF Token: ${csrfToken}`);
+    page1ResponseTime.add(response.timings.duration);
+    sleep(0.5);
+
+    
+    http.post(
+      'https://admin-demo.nopcommerce.com/cdn-cgi/rum?',
+      '{"memory":{"totalJSHeapSize":14378811,"usedJSHeapSize":12344999,"jsHeapSizeLimit":4294705152},"resources":[],"referrer":"","eventType":1,"firstPaint":0,"firstContentfulPaint":0,"startTime":1750867005192.3,"versions":{"fl":"2025.6.2","js":"2024.6.1","timings":2},"pageloadId":"625dd306-7b18-4106-8540-d6ffefd1e48a","location":"https://admin-demo.nopcommerce.com/login","nt":"reload","serverTimings":[{"name":"cfCacheStatus","dur":0,"desc":"DYNAMIC"}],"timingsV2":{},"dt":"","siteToken":"c9968ab4bf7342ef8c643d4835a610ea","st":2}',
+      {
+        headers: {
+          accept: '*/*',
+          'accept-encoding': 'gzip, deflate, br, zstd',
+          'accept-language': 'en-US,en;q=0.9',
+          'content-type': 'application/json',
+          origin: 'https://admin-demo.nopcommerce.com',
+          priority: 'u=1, i',
+          'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+          'sec-ch-ua-mobile': '?0',
+          'sec-ch-ua-platform': '"Windows"',
+          'sec-fetch-dest': 'empty',
+          'sec-fetch-mode': 'cors',
+          'sec-fetch-site': 'same-origin',
+        },
+      }
+    );
+  });
+
+  // Page 2 - dashboard
+  group('page_2 - POST login and GET dashboard', function () {
+    response = http.post(
+      'https://admin-demo.nopcommerce.com/login?returnurl=%2Fadmin%2F',
+      {
+        Email: 'admin@yourstore.com',
+        Password: 'admin',
+        __RequestVerificationToken: csrfToken,
+
+        RememberMe: 'false',
+      },
+      {
+        headers: {
+          accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+          'accept-encoding': 'gzip, deflate, br, zstd',
+          'accept-language': 'en-US,en;q=0.9',
+          'cache-control': 'max-age=0',
+          'content-type': 'application/x-www-form-urlencoded',
+          origin: 'https://admin-demo.nopcommerce.com',
+          priority: 'u=0, i',
+          'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+          'sec-ch-ua-mobile': '?0',
+          'sec-ch-ua-platform': '"Windows"',
+          'sec-fetch-dest': 'document',
+          'sec-fetch-mode': 'navigate',
+          'sec-fetch-site': 'same-origin',
+          'sec-fetch-user': '?1',
+          'upgrade-insecure-requests': '1',
+        },
+      }
+    );
+
+    response = http.get('https://admin-demo.nopcommerce.com/admin/', {
+      headers: {
+        accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'accept-encoding': 'gzip, deflate, br, zstd',
+        'accept-language': 'en-US,en;q=0.9',
+        'cache-control': 'max-age=0',
+        priority: 'u=0, i',
+        'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'same-origin',
+        'sec-fetch-user': '?1',
+        'upgrade-insecure-requests': '1',
+      },
+    });
+
+    check(response, {
+      'body contains Dashboard': res => res.body.includes('Dashboard'),
+    });
+
+    page2ResponseTime.add(response.timings.duration);
+    sleep(0.5);
+  });
+
+  // Page 3 - logout
+  group('page_3 - Logout flow', function () {
+    response = http.get('https://admin-demo.nopcommerce.com/logout', {
+      headers: {
+        accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'accept-encoding': 'gzip, deflate, br, zstd',
+        'accept-language': 'en-US,en;q=0.9',
+        priority: 'u=0, i',
+        'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'same-origin',
+        'sec-fetch-user': '?1',
+        'upgrade-insecure-requests': '1',
+      },
+    });
+
+    sleep(0.5);
+
+    response = http.get('https://admin-demo.nopcommerce.com/', {
+      headers: {
+        accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'accept-encoding': 'gzip, deflate, br, zstd',
+        'accept-language': 'en-US,en;q=0.9',
+        priority: 'u=0, i',
+        'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'same-origin',
+        'sec-fetch-user': '?1',
+        'upgrade-insecure-requests': '1',
+      },
+    });
+
+    response = http.get('https://admin-demo.nopcommerce.com/admin/', {
+      headers: {
+        accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'accept-encoding': 'gzip, deflate, br, zstd',
+        'accept-language': 'en-US,en;q=0.9',
+        priority: 'u=0, i',
+        'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'same-origin',
+        'sec-fetch-user': '?1',
+        'upgrade-insecure-requests': '1',
+      },
+    });
+
+    response = http.get('https://admin-demo.nopcommerce.com/login?ReturnUrl=%2Fadmin%2F', {
+      headers: {
+        accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'accept-encoding': 'gzip, deflate, br, zstd',
+        'accept-language': 'en-US,en;q=0.9',
+        priority: 'u=0, i',
+        'sec-ch-ua': '"Google Chrome";v="137", "Chromium";v="137", "Not/A)Brand";v="24"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+        'sec-fetch-dest': 'document',
+        'sec-fetch-mode': 'navigate',
+        'sec-fetch-site': 'same-origin',
+        'sec-fetch-user': '?1',
+        'upgrade-insecure-requests': '1',
+      },
+    });
+
+    check(response, {
+  'body contains Defaults for admin area': res =>
+    res.body.includes('Defaults for admin area'),
+});
+
+    page3ResponseTime.add(response.timings.duration);
+    sleep(0.5);
+  });
+
+  const transactionEnd = Date.now();
+  finalTransactionTime.add(transactionEnd - transactionStart);
+}
+
+// export function handleSummary(data) {
+//   return {
+//     "summary.html": htmlReport(data),
+//   };
+// }

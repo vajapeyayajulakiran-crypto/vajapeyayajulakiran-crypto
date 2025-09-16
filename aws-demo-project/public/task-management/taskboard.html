@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Task Board</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <style>
+    body { font-family: Arial; margin: 0; background: #f4f6f9; }
+    header { background: #17a2b8; color: #fff; padding: 15px; display: flex; justify-content: space-between; }
+    nav button { background: #fff; color: #17a2b8; border: none; border-radius: 5px; margin-left: 10px; padding: 6px 12px; cursor: pointer; }
+    nav button:hover { background: #eee; }
+    main { display: flex; padding: 20px; gap: 20px; }
+    .column { flex: 1; background: #fff; border-radius: 8px; padding: 15px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+    .column h3 { margin-top: 0; }
+    .task { background: #f1f1f1; padding: 10px; margin: 10px 0; border-radius: 5px; }
+  </style>
+  <script>
+    var token = sessionStorage.getItem("token");
+    document.documentElement.style.visibility = "hidden";
+    if (!token) window.location.replace("../login.html"); else document.documentElement.style.visibility = "visible";
+    window.addEventListener("pagehide", () => { document.body.innerHTML = ""; }, {capture:true});
+    window.addEventListener("pageshow", () => { if (!sessionStorage.getItem("token")) window.location.replace("../login.html"); });
+  </script>
+</head>
+<body>
+<header>
+  <h1>Task Board</h1>
+  <nav>
+    <button onclick="window.location.replace('index.html')">Back</button>
+    <button onclick="logout()">Logout</button>
+  </nav>
+</header>
+<main>
+  <div class="column">
+    <h3>To Do</h3>
+    <div class="task">Design landing page</div>
+    <div class="task">Prepare sales pitch</div>
+    <div class="task">Collect requirements</div>
+  </div>
+  <div class="column">
+    <h3>In Progress</h3>
+    <div class="task">Develop login system</div>
+    <div class="task">Integrate API</div>
+  </div>
+  <div class="column">
+    <h3>Done</h3>
+    <div class="task">Set up GitHub repo</div>
+    <div class="task">Team onboarding</div>
+  </div>
+</main>
+<script>
+  function logout(){ sessionStorage.removeItem("token"); window.location.replace("../login.html"); }
+</script>
+</body>
+</html>

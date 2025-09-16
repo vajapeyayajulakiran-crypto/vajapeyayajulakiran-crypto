@@ -1,0 +1,94 @@
+import { sleep, check, group } from 'k6';
+import http from 'k6/http';
+import { Trend } from 'k6/metrics';
+import { htmlReport } from 'https://raw.githubusercontent.com/benc-uk/k6-reporter/main/dist/bundle.js';
+
+let page1ResponseTime = new Trend('page_1_response_time');
+let page2ResponseTime = new Trend('page_2_response_time');
+let page3ResponseTime = new Trend('page_3_response_time');
+let finalTransactionTime = new Trend('final_transaction_time');
+
+export const options = {
+  vus: 1,
+  iterations: 1,
+};
+
+export default function () {
+  const transactionStart = Date.now();
+  let response;
+  let csrfToken;
+
+  // Page 1 - Login Page (GET)
+  group('page_1 - GET login page', function () {
+    response = http.get('https://admin-demo.nopcommerce.com/login?ReturnUrl=%2Fadmin%2F');
+    page1ResponseTime.add(response.timings.duration);
+
+    // Extract CSRF token
+    const match = response.body.match(/name="__RequestVerificationToken" type="hidden" value="([^"]+)"/);
+    csrfToken = match ? match[1] : null;
+
+    check(response, {
+      'Login page loaded': () => response.status === 200 && csrfToken !== null,
+    });
+
+    console.log(`Extracted CSRF Token: ${csrfToken}`);
+    sleep(0.5);
+  });
+
+  // Page 2 - POST Login and GET Dashboard
+  group('page_2 - POST login and GET dashboard', function () {
+    response = http.post(
+      'https://admin-demo.nopcommerce.com/login?returnurl=%2Fadmin%2F',
+      {
+        Email: 'admin@yourstore.com',
+        Password: 'admin',
+        __RequestVerificationToken: csrfToken,
+        RememberMe: 'false',
+      },
+      {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+        },
+      }
+    );
+
+    // Check redirect to dashboard
+    response = http.get('https://admin-demo.nopcommerce.com/admin/');
+    page2ResponseTime.add(response.timings.duration);
+
+    check(response, {
+      'Dashboard page loaded': res =>
+        res.status === 200 && res.body.includes('Dashboard'),
+    });
+
+    sleep(0.5);
+  });
+
+  // Page 3 - Logout
+  group('page_3 - Logout flow', function () {
+    response = http.get('https://admin-demo.nopcommerce.com/logout');
+    sleep(0.5);
+
+    response = http.get('https://admin-demo.nopcommerce.com/');
+    response = http.get('https://admin-demo.nopcommerce.com/admin/');
+    response = http.get('https://admin-demo.nopcommerce.com/login?ReturnUrl=%2Fadmin%2F');
+    page3ResponseTime.add(response.timings.duration);
+
+    check(response, {
+      'Redirected back to login page': res =>
+        res.status === 200 && res.body.includes('Welcome, please sign in!'),
+    });
+
+    sleep(0.5);
+  });
+
+  const transactionEnd = Date.now();
+  finalTransactionTime.add(transactionEnd - transactionStart);
+}
+
+// HTML report generation
+export function handleSummary(data) {
+  return {
+    'summary.html': htmlReport(data),
+  };
+}

@@ -1,0 +1,841 @@
+// Creator: WebInspector 537.36
+
+import { sleep,check, group } from 'k6'
+import http from 'k6/http'
+import { SharedArray } from 'k6/data';
+import { Trend } from 'k6/metrics';
+import { htmlReport } from "https://raw.githubusercontent.com/benc-uk/k6-reporter/main/dist/bundle.js";
+
+
+// Define Trend metrics for multiple transactions
+const Launch = new Trend('Launch_ResponseTime');
+const Login = new Trend('Login_ResponseTime');
+const ClickFlights = new Trend('ClickFlights_ResponseTime');
+const ChooseSD = new Trend('ChooseSD_ResponseTime');
+const ChooseFlight = new Trend('ChooseFlight_ResponseTime');
+const Payment = new Trend('Payment_ResponseTime');
+const LogOut = new Trend('LogOut_ResponseTime');
+// const transaction3 = new Trend('Transaction_3_ResponseTime');
+// const combinedTransaction = new Trend('Combined_Transaction_ResponseTime'); // To track combined response time/
+
+
+
+// Load credentials from CSV
+const users = new SharedArray('User Data', function ()  {
+  return open('C:\\Users\\nitish.satkula\\Downloads\\WebToursDataData.CSV')
+    .split('\n')
+    .slice(1)
+    .filter((line) => line.trim() !== '')
+    .map((line) => {
+      const [pUserName, pPassword] = line.split(',');
+      return { 
+        pUserName: pUserName.trim(), 
+        pPassword: pPassword.trim() 
+      };
+    });
+});
+
+// Function to pick a unique user based on virtual user ID (__VU)
+function getUniqueUser() {
+  const index = (__VU - 1) % users.length; // Ensures each user gets assigned uniquely
+  return users[index];
+  
+}
+
+// export const options = {
+//   thresholds: {},
+//   scenarios: {
+//     Scenario_1: {
+//       executor: 'shared-iterations', // Use shared iterations executor
+//       vus: 2, // Number of virtual users
+//       iterations: 2, // Total number of iterations to execute
+//       // gracefulStop: '30s', // Graceful stop duration
+//       exec: 'scenario_1', // Name of the function to execute
+//     },
+//   },
+// };
+
+export const options = {
+  thresholds: {},
+  scenarios: {
+    Scenario_1: {
+      executor: 'ramping-vus', // Use ramping VUs executor
+      startVUs: 0, // Start with 0 Virtual Users
+      stages: [
+        { target: 0, duration: '10s' }, // Ramp up to 2 VUs over 10 seconds
+        { target: 1, duration: '1m' }, // Hold at 2 VUs for 20 seconds
+        { target: 0, duration: '10s' }, // Ramp down to 0 VUs over 10 seconds
+      ],
+      gracefulStop: '30s', // Gracefully stop active requests
+      exec: 'scenario_1', // Reference the function to execute
+    },
+  },
+};
+
+
+
+export function scenario_1() {
+  const user = getUniqueUser();
+
+  console.log(`VU ${__VU}: Using User - ${JSON.stringify(user)}`); // Tracking assigned user
+  console.log(`Iteration ${__ITER} | VU ${__VU} | Using User - ${JSON.stringify(user)}`);
+
+  let response
+  const vars = {}
+
+
+  const startTime1 = new Date().getTime();
+  group('page_1 - http://127.0.0.1:1080/WebTours/', function () {
+    response = http.get('http://127.0.0.1:1080/WebTours/', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        'Sec-Fetch-Dest': 'document',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'none',
+        'Sec-Fetch-User': '?1',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+
+
+
+    response = http.get('http://127.0.0.1:1080/WebTours/header.html', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/WebTours/',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    response = http.get('http://127.0.0.1:1080/cgi-bin/welcome.pl?signOff=true', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/WebTours/',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    response = http.get('http://127.0.0.1:1080/cgi-bin/nav.pl?in=home', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/welcome.pl?signOff=true',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      }, 
+    })
+
+    const matches = [...response.body.matchAll(/name="userSession" value="(.*?)"\/>/g)];
+if (matches.length > 0) {
+  const cSession = matches[0][1]; // Extract the first match (single value expected)
+  vars['cSession'] = cSession; // Store the dynamic value for reuse
+  console.log(`Extracted dynamic value (cSession): ${vars['cSession']}`);
+} else {
+  // Error handling if value is not found
+  console.error('No cSession found in the response body!');
+  throw new Error('Failed to extract cSession value (cSession). Script terminated.');
+}
+
+
+    response = http.get('http://127.0.0.1:1080/WebTours/home.html', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/welcome.pl?signOff=true',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    const endTime1 = new Date().getTime();
+    Launch.add(endTime1 - startTime1); // Record Transaction 1 response time
+    console.log(`Launch Respons
+
+    const LaunchChck = check(response, {
+      'Text contains expected value': (r) => r.body.includes('please enter your account information to the left'), // Replace with your expected text
+    });
+  
+    // Stop this user (VU) if the check fails
+    if (!LaunchChck) {
+      console.error('Text verification failed for this user. Stopping user execution.');
+      return; // Exit the current VU's execution
+    }
+
+e Time: ${endTime1 - startTime1} ms`);
+
+    sleep(5)
+
+    // Log response status and body for debugging
+// console.log(`Response status: ${response.status}`);
+// console.log(`Response body: ${response.body}`);
+
+
+    response = http.get('http://127.0.0.1:1080/favicon.ico', {
+      headers: {
+        Accept: 'image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/WebTours/',
+        'Sec-Fetch-Dest': 'image',
+        'Sec-Fetch-Mode': 'no-cors',
+        'Sec-Fetch-Site': 'same-origin',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })    
+
+    sleep(5)
+
+    
+    const startTime2 = new Date().getTime();
+
+    response = http.post(
+      'http://127.0.0.1:1080/cgi-bin/login.pl',
+      {
+        userSession: vars['cSession'],
+        username: user.pUserName,
+        password: user.pPassword,
+        'login.x': '0',
+        'login.y': '0',
+        JSFormSubmit: 'off',
+      },
+      {
+        headers: {
+          Accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+          'Accept-Encoding': 'gzip, deflate, br, zstd',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Host: '127.0.0.1:1080',
+          Origin: 'http://127.0.0.1:1080',
+          Pragma: 'no-cache',
+          Referer: 'http://127.0.0.1:1080/cgi-bin/nav.pl?in=home',
+          'Sec-Fetch-Dest': 'frame',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'same-origin',
+          'Sec-Fetch-User': '?1',
+          'Upgrade-Insecure-Requests': '1',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+          'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+          'sec-ch-ua-mobile': '?0',
+          'sec-ch-ua-platform': '"Windows"',
+        },
+      }
+    )
+
+    response = http.get('http://127.0.0.1:1080/cgi-bin/nav.pl?page=menu&in=home', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/login.pl',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    response = http.get('http://127.0.0.1:1080/cgi-bin/login.pl?intro=true', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/login.pl',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+  const endTime2 = new Date().getTime();
+  Login.add(endTime2 - startTime2); // Record Transaction 1 response time
+  console.log(`Login Response Time: ${endTime2 - startTime2} ms`);
+
+  const LogInChck = check(response, {
+    'Text contains expected value': (r) => r.body.includes('search for new flights to book'), // Replace with your expected text
+  });
+
+  // Stop this user (VU) if the check fails
+  if (!LogInChck) {
+    console.error('Text verification failed for this user. Stopping user execution.');
+    return; // Exit the current VU's execution
+  }
+  
+
+  sleep(5)
+
+    check(response, {
+      'body contains Don\'t forget to sign off when': (response) =>
+        response.body.includes('Don\'t forget to sign off when'),
+    });
+    
+    if (response.body.includes('Don\'t forget to sign off when')) {
+      console.log('✅ Validation successful: "Don\'t forget to sign off when" found in the response.');
+    } else {
+      console.error('❌ Validation failed: "Don\'t forget to sign off when" not found.');
+      throw new Error('Expected text not found in the response.');
+    }
+    console.log(`VU ${__VU} | Validation successful: "Don\'t forget to sign off when"`);
+    
+
+    const startTime3 = new Date().getTime();
+    response = http.get('http://127.0.0.1:1080/cgi-bin/welcome.pl?page=search', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/nav.pl?page=menu&in=home',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Sec-Fetch-User': '?1',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    response = http.get('http://127.0.0.1:1080/cgi-bin/nav.pl?page=menu&in=flights', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/welcome.pl?page=search',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    response = http.get('http://127.0.0.1:1080/cgi-bin/reservations.pl?page=welcome', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/welcome.pl?page=search',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+  const endTime3 = new Date().getTime();
+  ClickFlights.add(endTime3 - startTime3); // Record Transaction 1 response time
+  console.log(`ClickFlights Response Time: ${endTime3 - startTime3} ms`);
+
+  const ClckFlightChck = check(response, {
+    'Text contains expected value': (r) => r.body.includes('Seating Preference'), // Replace with your expected text
+  });
+
+  // Stop this user (VU) if the check fails
+  if (!ClckFlightChck) {
+    console.error('Text verification failed for this user. Stopping user execution.');
+    return; // Exit the current VU's execution
+  }
+
+  sleep(5)
+
+const matches1 = [...response.body.matchAll(/value="(.*?)">(.*?)<\/option>/g)];
+const cDepCity = matches1.map(match => match[1]); // Extract departure cities
+
+// const matches1 = [...response.body.matchAll(/value="(.*?)">(.*?)<\/option>/g)];
+// const cDepCity = matches1.map(match => match[1]); // Extract departure cities
+
+if (cDepCity.length > 0) {
+  let RandomcDepCity, RandomcArrCityity;
+  do {
+    RandomcDepCity = cDepCity[Math.floor(Math.random() * cDepCity.length)];
+    const cArrCityity = cDepCity.map(match => match); // Assume same match for arrival cities
+    RandomcArrCityity = cArrCityity[Math.floor(Math.random() * cArrCityity.length)];
+  } while (RandomcDepCity === RandomcArrCityity); // Repeat until different
+
+  vars['RandomcDepCity'] = RandomcDepCity;
+  vars['RandomcArrCityity'] = RandomcArrCityity;
+
+  console.log(`Final Departure: ${vars['RandomcDepCity']}, Arrival: ${vars['RandomcArrCityity']}`);
+} else {
+  throw new Error(`No cities found for VU ${__VU}`);
+}
+// console.log(`VU ${__VU} | Iteration ${__ITER}: Departure City: ${vars['RandomcDepCity']}, Arrival City: ${vars['RandomcArrCityity']}`);
+
+
+const matches3 = [...response.body.matchAll(/name="seatType" value="(.*?)"/g)];
+const cSeatType = matches3.map(match => match[1]); // Extract all category IDs
+
+if (cSeatType.length > 0) {
+  vars['RandomcSeatType'] = cSeatType[Math.floor(Math.random() * cSeatType.length)]; // Pick a random category
+  console.log(`Extracted cSeatType: ${cSeatType.join(', ')}`);
+  console.log(`VU ${__VU}: Selected Random cSeatType - ${vars['RandomcSeatType']}`);
+} else {
+  console.error(`VU ${__VU}: No cSeatType found! Failing this VU.`);
+  throw new Error(`VU ${__VU} failed due to missing cSeatType.`);
+}
+
+
+const matches4 = [...response.body.matchAll(/name="seatPref" value="(.*?)"/g)];
+const cSeatPref = matches4.map(match => match[1]); // Extract all category IDs
+
+if (cSeatPref.length > 0) {
+  vars['RandomccSeatPref'] = cSeatPref[Math.floor(Math.random() * cSeatPref.length)]; // Pick a random category
+  console.log(`Extracted cSeatPref: ${cSeatPref.join(', ')}`);
+  console.log(`VU ${__VU}: Selected Random cSeatPref - ${vars['RandomccSeatPref']}`);
+} else {
+  console.error(`VU ${__VU}: No cSeatPref found! Failing this VU.`);
+  throw new Error(`VU ${__VU} failed due to missing cSeatPref.`);
+}
+
+// console.log(`Response Body: ${response.body}`);
+    
+    
+// Capture today's date dynamically
+const today = new Date(); // This gives the current date
+
+// Clone today's date to calculate the return date
+const returnDate = new Date(today);
+returnDate.setDate(today.getDate() + 1); // Add 1 day for the return date
+
+// Helper function to format dates as MM/DD/YYYY and URL-encode them
+const formatDate = (date) =>
+  encodeURIComponent(
+    `${String(date.getMonth() + 1).padStart(2, '0')}/${String(date.getDate()).padStart(2, '0')}/${date.getFullYear()}`
+  );
+
+// Format and encode today's date and return date
+const urlEncodedToday = formatDate(today);
+const urlEncodedReturnDate = formatDate(returnDate);
+
+// Log the results
+console.log(`URL-Encoded Departure Date (Today): ${urlEncodedToday}`);
+console.log(`URL-Encoded Return Date (Tomorrow): ${urlEncodedReturnDate}`);
+
+
+const startTime4 = new Date().getTime();
+    response = http.post(
+      'http://127.0.0.1:1080/cgi-bin/reservations.pl',
+      // 'advanceDiscount=0&depart=${RandomcDepCity}&departDate=${urlEncodedDepartureDate}&arrive=${RandomcArrCityity}&returnDate=${urlEncodedReturnDate}&numPassengers=1&seatPref=${RandomccSeatPref}}&seatType=${RandomcSeatType}&findFlights.x=46&findFlights.y=16&.cgifields=roundtrip%2CseatType%2CseatPref',
+      `advanceDiscount=0&depart=${vars['RandomcDepCity']}&departDate=${urlEncodedToday}&arrive=${vars['RandomcArrCityity']}&returnDate=${urlEncodedReturnDate}&numPassengers=1&seatPref=${vars['RandomccSeatPref']}&seatType=${vars['RandomcSeatType']}&findFlights.x=46&findFlights.y=16&.cgifields=roundtrip%2CseatType%2CseatPref`,
+
+      {
+        headers: {
+          Accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+          'Accept-Encoding': 'gzip, deflate, br, zstd',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Host: '127.0.0.1:1080',
+          Origin: 'http://127.0.0.1:1080',
+          Pragma: 'no-cache',
+          Referer: 'http://127.0.0.1:1080/cgi-bin/reservations.pl?page=welcome',
+          'Sec-Fetch-Dest': 'frame',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'same-origin',
+          'Sec-Fetch-User': '?1',
+          'Upgrade-Insecure-Requests': '1',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+          'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+          'sec-ch-ua-mobile': '?0',
+          'sec-ch-ua-platform': '"Windows"',
+        },
+      }
+    )
+
+    const endTime4 = new Date().getTime();
+    ChooseSD.add(endTime4 - startTime4); // Record Transaction 1 response time
+  console.log(`ChooseSD Response Time: ${endTime4 - startTime4} ms`);
+
+  const ChooseSDChck = check(response, {
+    'Text contains expected value': (r) => r.body.includes('Flight departing from'), // Replace with your expected text
+  });
+
+  // Stop this user (VU) if the check fails
+  if (!ChooseSDChck) {
+    console.error('Text verification failed for this user. Stopping user execution.');
+    return; // Exit the current VU's execution
+  }
+
+  sleep(5)
+
+    // console.log(`Response Body: ${response.body}`);
+
+
+
+const matches5 = [...response.body.matchAll(/name="outboundFlight" value="(.*?)"/g)];
+const cOutBoundFlight = matches5.map(match => match[1]); // Extract all category IDs
+
+if (cOutBoundFlight.length > 0) {
+  vars['cRandomOutBoundFlight'] = cOutBoundFlight[Math.floor(Math.random() * cOutBoundFlight.length)]; // Pick a random category
+  console.log(`Extracted cOutBoundFlight: ${cOutBoundFlight.join(', ')}`);
+  console.log(`VU ${__VU}: Selected Random cOutBoundFlight - ${vars['cRandomOutBoundFlight']}`);
+} else {
+  console.error(`VU ${__VU}: No cOutBoundFlight found! Failing this VU.`);
+  throw new Error(`VU ${__VU} failed due to missing cOutBoundFlight.`);
+}
+
+
+
+const startTime5 = new Date().getTime();
+    response = http.post(
+      'http://127.0.0.1:1080/cgi-bin/reservations.pl',
+      {
+        outboundFlight: vars['cRandomOutBoundFlight'],
+        numPassengers: '1',
+        advanceDiscount: '0',
+        seatType: vars['RandomcSeatType'],
+        seatPref: vars['RandomccSeatPref'],
+        'reserveFlights.x': '32',
+        'reserveFlights.y': '15',
+      },
+      {
+        headers: {
+          Accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+          'Accept-Encoding': 'gzip, deflate, br, zstd',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Host: '127.0.0.1:1080',
+          Origin: 'http://127.0.0.1:1080',
+          Pragma: 'no-cache',
+          Referer: 'http://127.0.0.1:1080/cgi-bin/reservations.pl',
+          'Sec-Fetch-Dest': 'frame',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'same-origin',
+          'Sec-Fetch-User': '?1',
+          'Upgrade-Insecure-Requests': '1',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+          'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+          'sec-ch-ua-mobile': '?0',
+          'sec-ch-ua-platform': '"Windows"',
+        },
+      }
+    )
+
+    const endTime5 = new Date().getTime();
+    ChooseFlight.add(endTime5 - startTime5); // Record Transaction 1 response time
+    console.log(`ChooseFlight Response Time: ${endTime5 - startTime5} ms`);
+
+    const ChooseFlightChck = check(response, {
+      'Text contains expected value': (r) => r.body.includes('Payment Details'), // Replace with your expected text
+    });
+  
+    // Stop this user (VU) if the check fails
+    if (!ChooseFlightChck) {
+      console.error('Text verification failed for this user. Stopping user execution.');
+      return; // Exit the current VU's execution
+    }
+
+    sleep(5)
+
+
+
+
+const startTime6 = new Date().getTime();
+
+    response = http.post(
+      'http://127.0.0.1:1080/cgi-bin/reservations.pl',
+      {
+        firstName: 'Jojo',
+        lastName: 'Bean',
+        address1: '',
+        address2: '',
+        pass1: 'Jojo+Bean',
+        creditCard: '55678786576',
+        expDate: '12/30',
+        oldCCOption: '',
+        numPassengers: '1',
+        seatType: vars['RandomcSeatType'],
+        seatPref: vars['RandomccSeatPref'],
+        outboundFlight: vars['cRandomOutBoundFlight'],
+        advanceDiscount: '0',
+        returnFlight: '',
+        JSFormSubmit: 'off',
+        'buyFlights.x': '62',
+        'buyFlights.y': '12',
+        '.cgifields': 'saveCC',
+      },
+      {
+        headers: {
+          Accept:
+            'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+          'Accept-Encoding': 'gzip, deflate, br, zstd',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Cache-Control': 'no-cache',
+          Connection: 'keep-alive',
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Host: '127.0.0.1:1080',
+          Origin: 'http://127.0.0.1:1080',
+          Pragma: 'no-cache',
+          Referer: 'http://127.0.0.1:1080/cgi-bin/reservations.pl',
+          'Sec-Fetch-Dest': 'frame',
+          'Sec-Fetch-Mode': 'navigate',
+          'Sec-Fetch-Site': 'same-origin',
+          'Sec-Fetch-User': '?1',
+          'Upgrade-Insecure-Requests': '1',
+          'User-Agent':
+            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+          'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+          'sec-ch-ua-mobile': '?0',
+          'sec-ch-ua-platform': '"Windows"',
+        },
+      }
+    )
+    const endTime6 = new Date().getTime();
+    Payment.add(endTime6 - startTime6); // Record Transaction 1 response time
+    console.log(`Payment Response Time: ${endTime6 - startTime6} ms`);
+
+    const PaymentChck = check(response, {
+      'Text contains expected value': (r) => r.body.includes('Thank you for booking'), // Replace with your expected text
+    });
+  
+    // Stop this user (VU) if the check fails
+    if (!PaymentChck) {
+      console.error('Text verification failed for this user. Stopping user execution.');
+      return; // Exit the current VU's execution
+    }
+
+    sleep(5)
+
+
+    const startTime7 = new Date().getTime();
+    response = http.get('http://127.0.0.1:1080/cgi-bin/welcome.pl?signOff=1', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/nav.pl?page=menu&in=flights',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Sec-Fetch-User': '?1',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    response = http.get('http://127.0.0.1:1080/cgi-bin/nav.pl?in=home', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/welcome.pl?signOff=1',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    response = http.get('http://127.0.0.1:1080/WebTours/home.html', {
+      headers: {
+        Accept:
+          'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7',
+        'Accept-Encoding': 'gzip, deflate, br, zstd',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+        Host: '127.0.0.1:1080',
+        Pragma: 'no-cache',
+        Referer: 'http://127.0.0.1:1080/cgi-bin/welcome.pl?signOff=1',
+        'Sec-Fetch-Dest': 'frame',
+        'Sec-Fetch-Mode': 'navigate',
+        'Sec-Fetch-Site': 'same-origin',
+        'Upgrade-Insecure-Requests': '1',
+        'User-Agent':
+          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36 Edg/135.0.0.0',
+        'sec-ch-ua': '"Microsoft Edge";v="135", "Not-A.Brand";v="8", "Chromium";v="135"',
+        'sec-ch-ua-mobile': '?0',
+        'sec-ch-ua-platform': '"Windows"',
+      },
+    })
+
+    const endTime7 = new Date().getTime();
+    LogOut.add(endTime7 - startTime7); // Record Transaction 1 response time
+    console.log(`LogOut Response Time: ${endTime7 - startTime7} ms`);
+    sleep(20)  
+
+  })
+
+
+  // Automatically added sleep
+  
+}
+
+// ==========================================================================
+
+
+// **Global Export for Summary Reports**
+// export function handleSummary(data) {
+//   const now = new Date();
+//   const timestamp = `${now.getFullYear()}_${(now.getMonth() + 1).toString().padStart(2, '0')}_${now.getDate().toString().padStart(2, '0')}_${now.getHours().toString().padStart(2, '0')}_${now.getMinutes().toString().padStart(2, '0')}`;
+
+//   const htmlPath = `C:\\Users\\nitish.satkula\\Downloads\\K6_Report_API_${timestamp}.html`;
+//   const jsonPath = `C:\\Users\\nitish.satkula\\Downloads\\K6_Report_API_${timestamp}.json`;
+
+//   return {
+//     [htmlPath]: htmlReport(data), // Save the HTML report locally with timestamp
+//     [jsonPath]: JSON.stringify(data, null, 2), // Save the JSON summary locally with timestamp
+//   };
+// }
+
+// ==========================================================================
+
+export function handleSummary(data) {
+  return {
+      'result_WebTours1.json': JSON.stringify(data), // Save individual test summary
+  };
+}

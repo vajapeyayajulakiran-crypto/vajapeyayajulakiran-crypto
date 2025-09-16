@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leave Requests - Employee HR</title>
+  <style>
+    body { font-family: Arial; margin: 0; background: #f4f6f9; }
+    header { background: #28a745; color: #fff; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 20px; }
+    nav button { background: #007bff; color: #fff; font-weight: bold; border: none; padding: 8px 12px; margin-left: 10px; border-radius: 5px; cursor: pointer; }
+    nav button:hover { background: #0056b3; }
+    nav .logout-btn { background: #ff4d4d; }
+    nav .logout-btn:hover { background: #cc0000; }
+    main { padding: 20px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    table, th, td { border: 1px solid #ccc; }
+    th, td { padding: 10px; text-align: left; }
+  </style>
+
+  <script>
+    // ---------- Early auth + anti-flash ----------
+    var token = null;
+    try { token = sessionStorage.getItem("token"); } catch(e) { token = null; }
+
+    try { document.documentElement.style.visibility = "hidden"; } catch(e) {}
+
+    if (!token) {
+      try { document.documentElement.style.display = "none"; } catch(e) {}
+      window.location.replace("../login.html");
+    } else {
+      try { document.documentElement.style.visibility = "visible"; } catch(e) {}
+    }
+
+    function blankBeforeCache() {
+      try {
+        if (document.body) document.body.innerHTML = "";
+        else document.documentElement.innerHTML = "";
+      } catch (e) {}
+    }
+    window.addEventListener("pagehide", blankBeforeCache, {capture:true});
+    window.addEventListener("unload", blankBeforeCache, {capture:true});
+
+    window.addEventListener("pageshow", function () {
+      try {
+        token = sessionStorage.getItem("token");
+        if (!token) {
+          document.documentElement.style.visibility = "hidden";
+          window.location.replace("../login.html");
+        } else {
+          document.documentElement.style.display = "";
+          document.documentElement.style.visibility = "visible";
+        }
+      } catch (e) {
+        document.documentElement.style.visibility = "hidden";
+        window.location.replace("../login.html");
+      }
+    });
+    // ---------------------------------------------
+  </script>
+</head>
+<body>
+<header>
+  <h1>Leave Requests</h1>
+  <nav>
+    <button onclick="window.location.replace('../dashboard.html')">Dashboard</button>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </nav>
+</header>
+
+<main>
+  <h2>Leave Applications</h2>
+  <p>Below is a demo table of leave requests.</p>
+  <table>
+    <tr>
+      <th>Employee</th>
+      <th>From</th>
+      <th>To</th>
+      <th>Status</th>
+    </tr>
+    <tr>
+      <td>John Doe</td>
+      <td>2025-09-05</td>
+      <td>2025-09-07</td>
+      <td>Approved</td>
+    </tr>
+    <tr>
+      <td>Jane Smith</td>
+      <td>2025-09-10</td>
+      <td>2025-09-12</td>
+      <td>Pending</td>
+    </tr>
+  </table>
+</main>
+
+<script>
+  function logout() {
+    sessionStorage.removeItem("token");
+    window.location.replace("../login.html");
+  }
+</script>
+</body>
+</html>

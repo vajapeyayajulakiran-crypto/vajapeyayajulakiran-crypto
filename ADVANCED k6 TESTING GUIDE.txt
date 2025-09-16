@@ -1,0 +1,631 @@
+ADVANCED k6 TESTING GUIDE
+
+ 
+1. CORRELATION IN k6 USING REGULAR EXPRESSIONS
+
+- Purpose: Extracts dynamic values such as session tokens, order IDs, or unique identifiers from API responses.
+- Use Case: Ensures session-based authentication and dynamic data handling.
+ 
+Example: Extracting Session Token Using Regex
+
+import http from 'k6/http';
+import { check } from 'k6';
+ 
+export default function () {
+  // Step 1: Login and extract session token using regex
+  let loginResponse = http.post('https://testapi.com/login', JSON.stringify({
+    username: "user1",
+    password: "pass123"
+  }), {
+    headers: { 'Content-Type': 'application/json' },
+  });
+ 
+  let sessionTokenMatch = loginResponse.body.match(/"token":"(.*?)"/); // Extract token using regex
+  let sessionToken = sessionTokenMatch ? sessionTokenMatch[1] : null;
+ 
+  check(loginResponse, { 
+    'Login successful': (r) => r.status === 200,
+    'Token extracted': () => sessionToken !== null
+  });
+ 
+  // Step 2: Use extracted token for further API requests
+  let userProfileResponse = http.get('https://testapi.com/profile', {
+    headers: { Authorization: `Bearer ${sessionToken}` },
+  });
+ 
+  check(userProfileResponse, { 'Profile fetched': (r) => r.status === 200 });
+}
+ 
+ 
+2. PARAMETERIZATION IN k6 USING A CSV FILE
+
+- Purpose: Uses dynamic test data from an external CSV file instead of hardcoded values.
+- Use Case: Allows testing multiple users, products, or transactions dynamically.
+ 
+Example: Using Parameterized User Credentials from CSV
+
+import { SharedArray } from 'k6/data';
+import http from 'k6/http';
+ 
+// Load test data from a CSV file
+const users = new SharedArray('User Data', function () {
+  return open('./test_data/users.csv').split('\n').map(line => {
+    let fields = line.split(',');
+    return { username: fields[0], email: fields[1], password: fields[2], role: fields[3] };
+  });
+});
+ 
+export default function () {
+  let randomUser = users[Math.floor(Math.random() * users.length)];
+ 
+  let response = http.post('https://testapi.com/register', JSON.stringify({
+    username: randomUser.username,
+    email: randomUser.email,
+    password: randomUser.password,
+    role: randomUser.role
+  }), {
+    headers: { 'Content-Type': 'application/json' },
+  });
+ 
+  check(response, { 
+    'Registration successful': (r) => r.status === 201,
+    'Role validated': (r) => r.body.includes(`"role":"${randomUser.role}"`)
+  });
+}
+ 
+
+ 
+3. CHECKPOINTS (TEXT & STATUS CODE VALIDATION)
+
+- Purpose: Validates API responses by checking for correct text and status codes.
+- Use Case: Ensures expected results before proceeding to the next step.
+ 
+Example: API Checkpoints in k6
+
+import http from 'k6/http';
+import { check } from 'k6';
+ 
+export default function () {
+  let response = http.get('https://testapi.com/product');
+ 
+  check(response, {
+    'Request successful': (r) => r.status === 200,
+    'Product exists': (r) => r.body.includes('"product_name":"Laptop"'),
+    'Price is correct': (r) => r.body.match(/"price":(\d+)/)[1] > 500
+  });
+}
+
+ 
+4. TRANSACTION POINTS - MEASURING RESPONSE TIMES
+
+- Purpose: Captures the response time of individual API requests.
+- Use Case: Helps measure the performance of checkout, login, or data retrieval actions.
+ 
+Example: Capturing Response Time Per Transaction in k6
+
+import http from 'k6/http';
+ 
+export default function () {
+  let startTime = new Date().getTime(); // Start time tracking
+ 
+  let response = http.get('https://testapi.com/checkout');
+  let endTime = new Date().getTime(); // End time tracking
+ 
+  let transactionTime = endTime - startTime; // Response time calculation
+ 
+  console.log(`Transaction Time: ${transactionTime} ms`);
+ 
+  check(response, { 
+    'Checkout request successful': (r) => r.status === 200,
+    'Transaction time is acceptable': () => transactionTime < 1000
+  });
+}
+
+ 
+5. ERROR HANDLING IN k6
+
+- Purpose: Implements error handling logic to continue execution despite failures.
+- Use Case: Ensures test execution does not stop due to API failures.
+ 
+Example: Graceful Error Handling in k6
+
+import http from 'k6/http';
+ 
+export default function () {
+  try {
+    let response = http.get('https://testapi.com/payment');
+ 
+    if (response.status !== 200) {
+      throw new Error(`Unexpected status: ${response.status}`);
+    }
+ 
+    check(response, { 'Payment processed': (r) => r.body.includes('"status":"completed"') });
+ 
+  } catch (err) {
+    console.error(`Error encountered: ${err.message}`);
+  }
+}
+         PERFORMANCE TEST SETUP GUIDE
+
+ 
+1. Load Test Setup
+
+- Purpose: Tests system behavior under expected user traffic.
+- Goal: Ensures application stability under normal load conditions.
+ 
+Example:
+export let options = {
+  scenarios: {
+    load_test: {
+      executor: 'constant-vus',
+      vus: 50, 
+      duration: '5m',
+    },
+  },
+};
+ 
+export default function () {
+  let response = http.get('https://testsite.com/home');
+  check(response, { 'Status is 200': (r) => r.status === 200 });
+  sleep(1);
+}
+ 
+
+ 
+How Load Test Works:
+
+- A fixed number of virtual users (VUs) send requests over a specified duration.
+- The system is expected to maintain stable performance throughout the test.
+- Measures response time, error rate, and server health.
+ 
+
+ 
+2. Stress Test Setup
+
+- Purpose: Pushes the system beyond its normal capacity.
+- Goal: Finds the breaking point and system performance degradation.
+ 
+Example:
+export let options = {
+  scenarios: {
+    stress_test: {
+      executor: 'ramping-vus',
+      startVUs: 10,
+      stages: [
+        { target: 50, duration: '1m' },
+        { target: 100, duration: '2m' },
+        { target: 150, duration: '1m' },
+      ],
+    },
+  },
+};
+ 
+export default function () {
+  let response = http.get('https://testsite.com/api');
+  check(response, { 'Status is 200': (r) => r.status === 200 });
+  sleep(1);
+}
+ 
+
+ 
+How Stress Test Works:
+
+- Gradually increases virtual users to overload the system.
+- Identifies breaking points, such as long response times, errors, or server crashes.
+- Helps determine maximum supported concurrent users before failure.
+ 
+
+ 
+3. Spike Test Setup
+
+- Purpose: Evaluates system behavior during sudden traffic surges.
+- Goal: Tests whether the system crashes or slows down under extreme spikes.
+ 
+Example:
+export let options = {
+  scenarios: {
+    spike_test: {
+      executor: 'ramping-vus',
+      startVUs: 1,
+      stages: [
+        { target: 200, duration: '10s' }, 
+        { target: 10, duration: '30s' }, 
+      ],
+    },
+  },
+};
+ 
+export default function () {
+  let response = http.get('https://testsite.com/product-page');
+  check(response, { 'Status is 200': (r) => r.status === 200 });
+  sleep(1);
+}
+ 
+
+ 
+How Spike Test Works:
+
+- A huge load is generated in a short time (e.g., 200 users instantly).
+- Checks if the system crashes, slows down, or recovers quickly.
+- Helps validate auto-scaling and failover mechanisms.
+ 
+
+ 
+4. Endurance Test Setup
+
+- Purpose: Runs a test for an extended period to detect long-term performance degradation.
+- Goal: Identifies memory leaks, slow failures, and system fatigue.
+ 
+Example:
+export let options = {
+  scenarios: {
+    endurance_test: {
+      executor: 'constant-vus',
+      vus: 100, 
+      duration: '6h',
+    },
+  },
+};
+ 
+export default function () {
+  let response = http.get('https://testsite.com/dashboard');
+  check(response, { 'Status is 200': (r) => r.status === 200 });
+  sleep(5);
+}
+ 
+
+ 
+How Endurance Test Works:
+
+- Loads the system with moderate traffic for hours or even days.
+- Measures response consistency and server health over time.
+- Identifies problems that only appear after extended operation.
+ 
+
+ 
+5. Failover Test Setup
+
+- Purpose: Determines system recovery after failure or high load.
+- Goal: Ensures the system can recover without errors after a crash or downtime.
+ 
+Example:
+export let options = {
+  scenarios: {
+    normal_load: {
+      executor: 'constant-vus',
+      vus: 50,
+      duration: '5m',
+    },
+    failure_simulation: {
+      executor: 'constant-vus',
+      vus: 200,
+      duration: '2m', 
+    },
+  },
+};
+ 
+export default function () {
+  let response = http.get('https://testsite.com/checkout');
+  check(response, { 'Status is 200': (r) => r.status === 200 });
+  sleep(1);
+}
+ 
+
+ 
+How Failover Test Works:
+
+- Simulates normal traffic, then suddenly overloads the system.
+- Observes how fast it recovers when the overload disappears.
+- Validates auto-recovery, failover strategies, and backup servers.
+ 
+
+ 
+Comparison of Test Types:
+---------------------------------------------------------
+| Test Type      | Purpose                                   | Best Use Case                  |
+|---------------|-----------------------------------------|--------------------------------|
+| Load Test     | Check performance under expected traffic | Validate system stability      |
+| Stress Test   | Push system beyond its normal load      | Identify failure points        |
+| Spike Test    | Simulate sudden high traffic spikes    | Test system recovery speed    |
+| Endurance Test| Long-term sustained load               | Detect memory leaks and system fatigue |
+| Failover Test | Check system recovery after failure    | Validate disaster recovery     |
+ 
+---------------------------------------------------------
+     
+
+1. Constant VUs Executor (constant-vus)
+
+- Purpose: Runs a fixed number of virtual users (VUs) for a specified duration.
+- Use Case: Steady-state load testing to check system stability under normal traffic.
+ 
+Example:
+export let options = {
+  scenarios: {
+    steady_load: {
+      executor: 'constant-vus',
+      vus: 50, 
+      duration: '5m',
+    },
+  },
+};
+ 
+
+ 
+2. Ramping VUs Executor (ramping-vus)
+
+- Purpose: Gradually increases and decreases load over time.
+- Use Case: Stress testing applications with gradual load changes.
+ 
+Example:
+export let options = {
+  scenarios: {
+    ramping_test: {
+      executor: 'ramping-vus',
+      startVUs: 1,
+      stages: [
+        { target: 10, duration: '30s' },
+        { target: 50, duration: '1m' },
+        { target: 10, duration: '30s' },
+        { target: 0, duration: '10s' },
+      ],
+    },
+  },
+};
+ 
+
+ 
+3. Per-VU Iterations Executor (per-vu-iterations)
+
+- Purpose: Each VU executes a fixed number of iterations before stopping.
+- Use Case: Transaction-based testing where each user completes a task (e.g., login, checkout).
+ 
+Example:
+export let options = {
+  scenarios: {
+    transaction_test: {
+      executor: 'per-vu-iterations',
+      vus: 10, 
+      iterations: 5,
+    },
+  },
+};
+ 
+
+ 
+4. Shared Iterations Executor (shared-iterations)
+
+- Purpose: Executes a set number of iterations shared across all VUs.
+- Use Case: Load testing with distributed execution (e.g., API testing).
+ 
+Example:
+export let options = {
+  scenarios: {
+    distributed_test: {
+      executor: 'shared-iterations',
+      vus: 20,
+      iterations: 100,
+    },
+  },
+};
+ 
+
+ 
+5. Constant Arrival Rate Executor (constant-arrival-rate)
+
+- Purpose: Maintains a steady arrival rate of new users.
+- Use Case: Simulating real-world traffic where users arrive gradually.
+ 
+Example:
+export let options = {
+  scenarios: {
+    website_traffic: {
+      executor: 'constant-arrival-rate',
+      rate: 5, 
+      timeUnit: '1s',
+      duration: '2m',
+      preAllocatedVUs: 50,
+    },
+  },
+};
+ 
+
+ 
+6. Ramping Arrival Rate Executor (ramping-arrival-rate)
+
+- Purpose: Gradually increases user arrival rate over time.
+- Use Case: Testing how applications scale under growing traffic.
+ 
+Example:
+export let options = {
+  scenarios: {
+    growing_traffic: {
+      executor: 'ramping-arrival-rate',
+      startRate: 5, 
+      timeUnit: '1s',
+      maxVUs: 200,
+      stages: [
+        { duration: '30s', target: 10 },
+        { duration: '1m', target: 100 },
+      ],
+    },
+  },
+};
+ 
+
+ 
+7. External Execution (externally-controlled)
+
+- Purpose: Allows an external system to control execution in real-time.
+- Use Case: Integrated testing within CI/CD pipelines or dynamic monitoring.
+ 
+Example:
+export let options = {
+  scenarios: {
+    external_control: {
+      executor: 'externally-controlled',
+      vus: 50,
+      duration: '10m',
+    },
+  },
+};
+ 
+
+ 
+Comparison of Executors:
+---------------------------------------------------------
+| Executor Type          | Purpose                                    | Best Use Case                   |
+|-----------------------|------------------------------------------|--------------------------------|
+| constant-vus         | Steady-state load testing                | Checking baseline performance  |
+| ramping-vus         | Gradual increase/decrease in load         | Stress testing scalability     |
+| per-vu-iterations    | Each VU completes fixed iterations       | Transaction-based workflows    |
+| shared-iterations    | Total iterations spread across users     | API & distributed workload     |
+| constant-arrival-rate| Users arrive at a steady rate            | Real-world traffic simulation  |
+| ramping-arrival-rate | Gradually increasing user arrivals       | Scalability testing           |
+| externally-controlled| Allows external triggers for testing     | CI/CD & real-time monitoring  |
+ 
+---------------------------------------------------------
+ 
+How to Use This Guide:
+
+1. Open **Notepad** or **Microsoft Word**.
+2. Copy the text above.
+3. Paste it into **Notepad/Word**.
+4. Save it as **`k6_executors.txt`** or **`k6_executors.docx`**.
+5. Modify and format as needed for documentation.
+// Configuration Options
+export const options = {
+  thresholds: {
+    'http_req_duration': ['p(95)<500'], // 95% of requests should complete in <500ms
+    'http_req_failed': ['rate<0.01'],  // Failure rate should be less than 1%
+  },
+ 
+  scenarios: {
+    Scenario_1: {
+      executor: 'ramping-vus', // Use ramping VUs executor
+      startVUs: 0, // Start with 0 Virtual Users
+      stages: [
+        { target: 5, duration: '15s' }, // Ramp up to 5 VUs over 15 seconds
+        { target: 5, duration: '30s' }, // Hold at 5 VUs for 30 seconds
+        { target: 0, duration: '15s' }, // Ramp down to 0 VUs over 15 seconds
+      ],
+      gracefulStop: '30s', // Gracefully stop active requests
+      exec: 'scenario_1', // Reference the function to execute
+    },
+  },
+};
+1. let (Variable Declaration)
+let response;
+let vars = {};
+ 
+- let is used to declare variables in JavaScript.
+- These variables are block-scoped, meaning they only exist within the function or block they are defined in.
+- Example:
+let myVar = "Hello";
+console.log(myVar); // Prints "Hello"
+ 
+In our k6 script:
+- let response; stores HTTP responses (e.g., login success, data retrieval).
+- let vars = {}; is an object where we store temporary variables, like the session token after login.
+ 
+
+ 
+2. export function scenario_1() (Function Definition & Exporting)
+export function scenario_1() {
+ 
+- export makes the function available outside its module, allowing k6 to execute it.
+- function scenario_1() defines a function named scenario_1, which contains the test steps.
+- Functions group reusable code, making scripts organized and modular.
+ 
+
+ 
+3. options (Test Configuration)
+export let options = {
+  vus: 10,  // Simulating 10 virtual users
+  duration: '30s',  // Running the test for 30 seconds
+};
+ 
+- options is an important k6 configuration that controls how the load test runs.
+- It defines:
+  - vus: 10 → How many virtual users will execute the script at the same time.
+  - duration: '30s' → How long the test should run.
+ 
+For example, increasing vus to 100 will simulate 100 concurrent users accessing the system.
+ 
+
+ 
+4. Why Are export and let Used?
+- export allows k6 to recognize the function as a test scenario.
+- let ensures variables are scoped properly, reducing errors in larger scripts.
+ 
+
+ 
+5. Core Imports in k6
+import http from 'k6/http';
+import { check, sleep, group } from 'k6';
+import { Trend, Gauge, Counter } from 'k6/metrics';
+ 
+- http: Enables HTTP requests (GET, POST, etc.).
+- check: Validates responses, making sure the expected status codes or text appear.
+- sleep: Introduces delays between requests to mimic real user interaction.
+- group: Groups related actions for better test structure.
+- Custom Metrics:
+  - Trend: Tracks time-based trends (e.g., response time).
+  - Gauge: Captures current values (e.g., active users).
+  - Counter: Tracks incremental events (e.g., errors).
+ 
+
+ 
+6. Grouping Requests (group())
+group('User Authentication', function () {
+  let loginPayload = JSON.stringify({ username: "testUser", password: "123456" });
+ 
+  let loginResponse = http.post('https://testapi.com/login', loginPayload, { headers });
+  check(loginResponse, { 'Login Successful': (r) => r.status === 200 });
+ 
+  sleep(1); // Wait before next request
+ 
+  let logoutResponse = http.get('https://testapi.com/logout');
+  check(logoutResponse, { 'Logout Successful': (r) => r.status === 200 });
+});
+ 
+- Groups login and logout requests together for logical flow.
+- sleep(1); introduces pauses for realistic interaction.
+ 
+
+ 
+7. Load Test Execution (exec & scenarios)
+export let options = {
+  scenarios: {
+    quick_test: { exec: 'loginScenario', vus: 10, duration: '10s' },
+    heavy_test: { exec: 'loadScenario', vus: 100, duration: '1m' },
+  },
+};
+ 
+- Runs different test cases (loginScenario, loadScenario).
+- quick_test: Light load (10 VUs for 10s).
+- heavy_test: Stress test (100 VUs for 1 min).
+ 
+
+ 
+8. Thresholds & Assertions
+export let options = {
+  thresholds: {
+    http_req_duration: ['p(95)<500'], // 95% of requests should complete within 500ms
+    http_req_failed: ['rate<0.01'],  // Failure rate should be less than 1%
+  },
+};
+ 
+- p(95)<500 → Ensures 95% of requests complete in <500ms.
+- rate<0.01 → Fails the test if more than 1% of requests error.
+ 
+
+ 
+Final Thoughts:
+✔ Core Imports
+✔ Configuration (options)
+✔ HTTP Requests (GET, POST, PUT, DELETE)
+✔ Grouping Requests (group())
+✔ Custom Metrics (Trend, Gauge, Counter)
+✔ Load Test Execution (scenarios, exec)
+✔ Thresholds & Assertions (p(95)<500)
+

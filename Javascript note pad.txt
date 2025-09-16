@@ -1,0 +1,54 @@
+
+conditions
+loops
+functions
+strings
+while loops
+for loops
+do while loops
+
+
+
+
+Variables are
+
+1 var
+2 let
+3 const
+
+Datatypes are
+
+Primitive Datatypes
+
+1 String
+2 Number
+3 Boolean
+4 Null
+5 Undefined 
+
+Complex Datatype
+
+1 Array
+2 Object
+
+Operators
+
+1 Athematic Operators - Addition, Subtraction, Multiplication, Division, Remainder(Modulus), Decrement.
+2 Assignment Operators
+3 Comparison Operators
+4 Logical Operators
+
+
+Conditions
+
+IF
+If else
+is else-if
+switch
+
+
+har-to-k6 nopcom.har -o nopcom.har.js
+
+k6 run nopcom.js --summary-export=summary.json && k6-reporter summary.json && start chrome summary.html
+k6 run --summary-export=summary.csv your-script.js
+

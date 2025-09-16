@@ -1,0 +1,98 @@
+() - is called "parentheses" - It is used to run a function or pass values to a function.
+{} -  curly brackets - is used to group code together, it is like a box that holds code or data.
+[] - Square brackets - is used to create a list of items, that list is called an array.
+${} - Used to insert a variable inside a string or values
+$ - Can be used as a name for a variable or function
+$() - Used in libraries like jQuery
+` ` - called backticks 
+VU - Virtual Users
+if - This checks something is true before running the code.
+Array - it is a list that can hold many values in one variable, Each section can store a number, a word, or any data.
+Import -is used to bring code from one file into another file.
+Import {Sleep, check, group} - sleep = think time, check = check points, group = pages 
+Import {SharedArray} - top level logic to bring the file into another and load data only once and this shared array is only used in k6
+sharedarray - is used in K6 to load data only once and share it with all VU's
+Let -  To create or Declare
+user - Object
+var - Variables 
+export - send this part of the code to be used in another file, and let other files use this function (export function, export const, export default function..)
+const - constant - is a keyword used to create a variable that cannot be changed after it's given a value.
+thresholds - it is a rule or limit you set to check if your test passed or failed, and this is where you can set pass/fail rules (like max response time).
+Console -  it is a tool in JavaScript that helps where we see messages, errors, or results while your code runs, we use it mostly for debugging or checking values, here we have log, error, warn, table, clear..
+log - it is part of the console object, and it is print this message to the console
+console.log - is used to print messages on the screen (in the console), it helps you see what your code is doing.
+Function - a set of instructions you can use again and again, reusable set of instructions, and it is a Keyword to create a function.
+function() - a block of code that can do something when you run it, a keyword to create a function(function) where you can put inputs
+purchasedata - is just a name we give to the shared data, it helps k6 to identify what kind of data is about
+const vars = {} - const is constant means it won't change, vars is variable and {} it is empty contains nothing
+new Trend() - Create a tool to track a measurement over time 
+page_1_response_time - The name of what you are tracking    
+page1ResponseTime - The variable holding this tracker             
+return -  it is used inside a function to give back a result
+let response - let means you are creating a variable that can change later, response is the name of the variable.
+.length - it is like how many items are there in something like a string or an array, it means "how long it is" or "how many things inside it."
+scenarios - This defines what to run in the test, you can have multiple scenarios (tests).
+executor-  'ramping-vus' Slowly increase and decrease virtual users
+stages - Control how many users run and for how long
+gracefulStop - Give time for users to finish nicely if test ends early
+
+This below scenario we used for get ramp up, ramp down the vu's, with gracefulstop and gracefulrampdown 
+
+ scenarios: {                           // this scenario is called as executors
+    Scenario_1: {
+      executor: 'ramping-vus', //Tells K6 to slowly increase and decrease the number of virtual users.
+      gracefulStop: '30s', //if you stop the test early, K6 will wait 30 seconds before force-stopping users, it helps finish any ongoing requests nicely.
+      stages: [
+  { target: 10, duration: '10s' },      // Go from 0 to 10 users in 10 seconds
+  { target: 10, duration: '1m30s' },    // Stay at 10 users for 1 minute 30 seconds
+  { target: 0, duration: '10s' },       // Go from 10 to 0 users in 10 seconds
+      ],
+      gracefulRampDown: '30s', //After stopping the test, wait 30 seconds to let users finish their work before ending.
+      exec: 'scenario_1', //This tells K6 to run the function named scenario_1() (we defined earlier) for this scenario.
+              
+This below code is parameterization for user details and hardcoded with data taken from excel
+
+const purchaseData = new SharedArray('Purchase Data', function () {
+  return open("C:/Users/saikiran.v/Downloads/K6/Blazedata.CSV").split('\n').slice(1).map(row => {
+    const [Name, Address, City, State, ZipCode, CreditCardNumber, Month, Year, NameOnCard] = row.split(',');
+    return { Name, Address, City, State, ZipCode, CreditCardNumber, Month, Year, NameOnCard };
+
+.split('\n') - Split the big text into separate lines, '\n' means "new line".
+.slice(1) - Skip the first line (usually a header like column or row names) Keeps only the actual data lines.
+.map(row => -  Go through each line (row) one by one, map is used to transform each row into something else (like an object).
+
+
+This below code is to export from scenario_1
+
+export function scenario_1() {
+ const userData = purchaseData[(__VU - 1) % purchaseData.length];
+  console.log(`VU ${__VU}: Loaded user data: ${JSON.stringify(userData)}`); 
+  let response;
+  const vars = {};
+
+(__VU - 1) % purchaseData.length means: Start at VU 1 (so we subtract 1 to make it 0-based). Use % to rotate through data if there are fewer users than data.
+
+`VU ${__VU}: ...` adds the virtual user number to the message.
+JSON.stringify(userData) turns the data into a string so it can be printed.
+
+This below logic is to capture transaction time
+
+console.log(`Transaction Response Time (page_1): ${response.timings.duration} ms`); //This gets the value of response time in milliseconds
+    console.log(`Final Transaction (page_1) Response Time: ${response.timings.duration} ms`); //This gets the value of response time in milliseconds
+
+
+Here we capturing the transaction time of page and It shows you how long the page took to load (called "response time") for page_1.
+
+
+
+In this below code in request we give body for check points in page_1 (in k6) to print
+
+check(response, {
+      'body contains The is a sample': response => response.body.includes('The is a sample'), //This checks response body contains text 'The is a sample'
+
+
+response => - A function that uses the response to test something
+check(response, { ... }) - A K6 function to verify if something is true in the response
+
+
+

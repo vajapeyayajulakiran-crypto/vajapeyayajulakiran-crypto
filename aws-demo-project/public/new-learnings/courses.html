@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Courses</title>
+  <link rel="stylesheet" href="learn.css">
+  <!-- 🚀 Prevent cached back navigation -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+</head>
+<body>
+  <header>
+    <h1>Courses</h1>
+    <nav>
+      <a href="index.html">Home</a>
+      <a href="courses.html">Courses</a>
+      <a href="resources.html">Resources</a>
+      <a href="../dashboard.html">Dashboard</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2 id="welcome">Loading...</h2>
+    <ul>
+      <li>📘 Automation Testing Basics</li>
+      <li>📗 Performance Testing Essentials</li>
+      <li>📙 Advanced Web Development</li>
+    </ul>
+  </main>
+
+  <script>
+    function verifyToken() {
+      const token = sessionStorage.getItem("token");
+      if (!token) {
+        window.location.replace("../login.html");
+      } else {
+        document.getElementById("welcome").textContent = "Available Courses";
+      }
+    }
+
+    // 🚀 Run on normal load
+    verifyToken();
+
+    // 🚀 Also run when navigating back/forward
+    window.addEventListener("pageshow", function(event) {
+      if (event.persisted) {
+        verifyToken();
+      }
+    });
+  </script>
+
+  <script src="learn.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+{
+    "metrics": {
+        "page_2_response_time": {
+            "p(90)": 43.6499,
+            "p(95)": 43.6499,
+            "avg": 43.6499,
+            "min": 43.6499,
+            "med": 43.6499,
+            "max": 43.6499
+        },
+        "http_req_receiving": {
+            "p(95)": 4.652854999999999,
+            "avg": 2.0191,
+            "min": 0,
+            "med": 1.5901,
+            "max": 5.1578,
+            "p(90)": 4.1479099999999995
+        },
+        "data_sent": {
+            "count": 2588,
+            "rate": 1035.9643759551548
+        },
+        "checks": {
+            "passes": 0,
+            "fails": 3,
+            "value": 0
+        },
+        "data_received": {
+            "count": 44071,
+            "rate": 17641.416542781928
+        },
+        "http_req_tls_handshaking": {
+            "p(90)": 19.35683999999999,
+            "p(95)": 41.93981999999997,
+            "avg": 8.06535,
+            "min": 0,
+            "med": 0,
+            "max": 64.5228
+        },
+        "vus_max": {
+            "value": 1,
+            "min": 1,
+            "max": 1
+        },
+        "http_req_connecting": {
+            "p(95)": 15.631784999999986,
+            "avg": 3.0061125,
+            "min": 0,
+            "med": 0,
+            "max": 24.0489,
+            "p(90)": 7.2146699999999955
+        },
+        "iteration_duration": {
+            "min": 2498.1554,
+            "med": 2498.1554,
+            "max": 2498.1554,
+            "p(90)": 2498.1554,
+            "p(95)": 2498.1554,
+            "avg": 2498.1554
+        },
+        "final_transaction_time": {
+            "avg": 2498,
+            "min": 2498,
+            "med": 2498,
+            "max": 2498,
+            "p(90)": 2498,
+            "p(95)": 2498
+        },
+        "http_req_duration": {
+            "med": 43.210499999999996,
+            "max": 69.4212,
+            "p(90)": 52.35135,
+            "p(95)": 60.88627499999998,
+            "avg": 45.0385375,
+            "min": 35.4808
+        },
+        "group_duration": {
+            "avg": 832.5382333333333,
+            "min": 617.1363,
+            "med": 710.5334,
+            "max": 1169.945,
+            "p(90)": 1078.06268,
+            "p(95)": 1124.0038399999999
+        },
+        "page_3_response_time": {
+            "avg": 42.7711,
+            "min": 42.7711,
+            "med": 42.7711,
+            "max": 42.7711,
+            "p(90)": 42.7711,
+            "p(95)": 42.7711
+        },
+        "http_req_sending": {
+            "avg": 0.7245750000000001,
+            "min": 0,
+            "med": 0.5755999999999999,
+            "max": 1.9916,
+            "p(90)": 1.33094,
+            "p(95)": 1.6612699999999996
+        },
+        "iterations": {
+            "count": 1,
+            "rate": 0.4002953539239393
+        },
+        "http_req_waiting": {
+            "avg": 42.294862499999994,
+            "min": 34.957,
+            "med": 39.5482,
+            "max": 63.6883,
+            "p(90)": 48.56381999999999,
+            "p(95)": 56.12605999999999
+        },
+        "http_req_blocked": {
+            "p(90)": 38.39333999999998,
+            "p(95)": 83.18556999999993,
+            "avg": 15.997225,
+            "min": 0,
+            "med": 0,
+            "max": 127.9778
+        },
+        "http_req_failed": {
+            "passes": 7,
+            "fails": 1,
+            "value": 0.875
+        },
+        "http_req_duration{expected_response:true}": {
+            "min": 35.4808,
+            "med": 35.4808,
+            "max": 35.4808,
+            "p(90)": 35.4808,
+            "p(95)": 35.4808,
+            "avg": 35.4808
+        },
+        "http_reqs": {
+            "count": 8,
+            "rate": 3.2023628313915142
+        },
+        "vus": {
+            "value": 1,
+            "min": 1,
+            "max": 1
+        },
+        "page_1_response_time": {
+            "med": 45.0357,
+            "max": 45.0357,
+            "p(90)": 45.0357,
+            "p(95)": 45.0357,
+            "avg": 45.0357,
+            "min": 45.0357
+        }
+    },
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {
+            "page_1 - GET login page": {
+                "name": "page_1 - GET login page",
+                "path": "::page_1 - GET login page",
+                "id": "37637e4657cbf0375b2521c53cb1c7e9",
+                "groups": {},
+                "checks": {
+                        "Welcome, please sign in!": {
+                            "name": "Welcome, please sign in!",
+                            "path": "::page_1 - GET login page::Welcome, please sign in!",
+                            "id": "b972351d6c832b3b8b3e81e8c761ad22",
+                            "passes": 0,
+                            "fails": 1
+                        }
+                    }
+            },
+            "page_2 - POST login and GET dashboard": {
+                "name": "page_2 - POST login and GET dashboard",
+                "path": "::page_2 - POST login and GET dashboard",
+                "id": "5f64166aca4b495ae417eb4c51bea367",
+                "groups": {},
+                "checks": {
+                        "body contains Dashboard": {
+                            "path": "::page_2 - POST login and GET dashboard::body contains Dashboard",
+                            "id": "0c740ef4b4c9adf3177990b096fb2618",
+                            "passes": 0,
+                            "fails": 1,
+                            "name": "body contains Dashboard"
+                        }
+                    }
+            },
+            "page_3 - Logout flow": {
+                "name": "page_3 - Logout flow",
+                "path": "::page_3 - Logout flow",
+                "id": "e4b08c07e2bd5f1bbdd2ef070713ef40",
+                "groups": {},
+                "checks": {
+                        "body contains Defaults for admin area": {
+                            "passes": 0,
+                            "fails": 1,
+                            "name": "body contains Defaults for admin area",
+                            "path": "::page_3 - Logout flow::body contains Defaults for admin area",
+                            "id": "0bd8b289ed8f1fd8384bd7ca29967402"
+                        }
+                    }
+            }
+        },
+        "checks": {}
+    }
+}

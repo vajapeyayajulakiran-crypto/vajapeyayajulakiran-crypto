@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Company Media</title>
+  <style>
+    body { font-family: Arial; margin: 0; background: #f4f6f9; }
+    header { background: #ffc107; color: #212529; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+    nav button { background: #007bff; color: #fff; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; margin-left: 10px; }
+    nav button:hover { background: #0056b3; }
+    main { padding: 20px; text-align: center; }
+    .menu-btn { display: inline-block; margin: 20px; padding: 20px 40px; font-size: 1.2rem; border: none; border-radius: 10px; cursor: pointer; }
+    .gallery-btn { background: #28a745; color: #fff; }
+    .upload-btn { background: #17a2b8; color: #fff; }
+    .menu-btn:hover { opacity: 0.9; }
+  </style>
+  <script>
+    // --------- Early auth + anti-flash ---------
+    var token = null;
+    try { token = sessionStorage.getItem("token"); } catch(e) { token = null; }
+    try { document.documentElement.style.visibility = "hidden"; } catch(e) {}
+    if (!token) {
+      try { document.documentElement.style.display = "none"; } catch(e) {}
+      window.location.replace("../login.html");
+    } else {
+      try { document.documentElement.style.visibility = "visible"; } catch(e) {}
+    }
+    function blankBeforeCache() { try { document.body.innerHTML = ""; } catch(e) {} }
+    window.addEventListener("pagehide", blankBeforeCache, {capture:true});
+    window.addEventListener("unload", blankBeforeCache, {capture:true});
+    window.addEventListener("pageshow", function() {
+      token = sessionStorage.getItem("token");
+      if (!token) { document.documentElement.style.visibility="hidden"; window.location.replace("../login.html"); }
+      else { document.documentElement.style.display=""; document.documentElement.style.visibility="visible"; }
+    });
+    // ------------------------------------------
+  </script>
+</head>
+<body>
+<header>
+  <h1>Company Media</h1>
+  <nav>
+    <button onclick="window.location.replace('../dashboard.html')">Dashboard</button>
+    <button onclick="window.location.replace('../profile.html')">Profile</button>
+  </nav>
+</header>
+<main>
+  <h2>Welcome to Company Media</h2>
+  <p>Browse media gallery or upload new files.</p>
+  <button class="menu-btn gallery-btn" onclick="window.location.href='gallery.html'">View Gallery</button>
+  <button class="menu-btn upload-btn" onclick="window.location.href='upload.html'">Upload Media</button>
+</main>
+</body>
+</html>

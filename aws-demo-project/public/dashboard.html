@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Demo Testing Website</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- 🚀 Prevent cached back navigation -->
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; background: #f4f6f9; }
+    header { background: #007bff; color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+    nav button { background: #fff; color: #007bff; font-weight: bold; border: none; padding: 8px 15px; margin-left: 10px; border-radius: 5px; cursor: pointer; }
+    nav button:hover { background: #e6e6e6; }
+    nav .logout-btn { background: #ff4d4d; color: #fff; }
+    nav .logout-btn:hover { background: #cc0000; }
+    main { padding: 20px; }
+
+    /* ✅ Module Boxes */
+    .module-boxes { display: flex; gap: 20px; margin-top: 30px; flex-wrap: wrap; }
+    .module-box { flex: 1 1 200px; padding: 40px; color: white; text-align: center; font-size: 1.5rem; border-radius: 10px; cursor: pointer; transition: transform 0.2s; }
+    .module-box:hover { transform: scale(1.05); }
+    .hr-box { background: #28a745; }
+    .task-box { background: #17a2b8; }
+    .media-box { background: #ffc107; color: #212529; }
+    .learning-box { background: #6f42c1; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Dashboard</h1>
+  <nav>
+    <button type="button" onclick="window.location.href='profile.html'">Profile</button>
+    <button type="button" class="logout-btn" onclick="logout()">Logout</button>
+  </nav>
+</header>
+<main>
+  <h2 id="welcome">Loading...</h2>
+  <p>This page is protected and can only be accessed after login.</p>
+
+  <!-- ✅ Four module boxes -->
+  <div class="module-boxes">
+    <div class="module-box hr-box" onclick="window.location.href='employee-hr/index.html'">
+      Employee HR
+    </div>
+    <div class="module-box task-box" onclick="window.location.href='task-management/index.html'">
+      Task Management
+    </div>
+    <div class="module-box media-box" onclick="window.location.href='company-media/index.html'">
+      Company Media
+    </div>
+    <div class="module-box learning-box" onclick="window.location.href='new-learnings/index.html'">
+      New Learnings
+    </div>
+  </div>
+</main>
+
+<script>
+  function logout() {
+    sessionStorage.removeItem("token");
+    window.location.replace("login.html"); // ✅ replace prevents back button
+  }
+
+  async function verifyToken() {
+    const token = sessionStorage.getItem("token");
+    if (!token) {
+      window.location.replace("login.html");
+      return;
+    }
+    try {
+      const res = await fetch("http://localhost:4000/api/dashboard", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+      const data = await res.json();
+      if (res.ok) {
+        document.getElementById("welcome").textContent = data.message;
+      } else {
+        sessionStorage.removeItem("token");
+        window.location.replace("login.html");
+      }
+    } catch {
+      sessionStorage.removeItem("token");
+      window.location.replace("login.html");
+    }
+  }
+
+  // 🚀 Run on normal load
+  verifyToken();
+
+  // 🚀 Also run when navigating back/forward
+  window.addEventListener("pageshow", function(event) {
+    if (event.persisted) {
+      verifyToken();
+    }
+  });
+</script>
+</body>
+</html>

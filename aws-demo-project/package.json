@@ -1,0 +1,21 @@
+{
+  "name": "aws-demo-project",
+  "version": "1.0.0",
+  "description": "Demo project with servers, load balancer, and MongoDB",
+  "main": "slb.js",
+  "scripts": {
+    "start": "node slb.js",
+    "server": "node server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "body-parser": "^1.20.3",
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "http-proxy": "^1.18.1",
+    "json2csv": "^6.0.0-alpha.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongodb": "^6.8.0",
+    "mongoose": "^8.18.1"
+  }
+}

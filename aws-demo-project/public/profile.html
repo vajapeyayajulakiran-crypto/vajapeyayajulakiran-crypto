@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Profile</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <style>
+    body { font-family: Arial; background: #f4f6f9; margin: 0; padding: 0; }
+    header { background: #007bff; color: #fff; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+    header h1 { margin: 0; font-size: 20px; }
+    nav button { background: #28a745; color: #fff; font-weight: bold; border: none; padding: 8px 12px; border-radius: 5px; cursor: pointer; margin-left: 10px; }
+    nav button:hover { background: #218838; }
+    main { padding: 20px; }
+    form { max-width: 600px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+    .field-group { display: flex; align-items: center; margin-top: 10px; }
+    .field-group input, .field-group select { flex: 1; padding: 8px; border-radius: 5px; border: 1px solid #ccc; }
+    .field-group button { margin-left: 10px; padding: 6px 10px; cursor: pointer; border-radius: 5px; border: none; background: #007bff; color: #fff; }
+    .field-group button:hover { background: #0056b3; }
+    input[readonly], select[disabled] { background: #e9ecef; cursor: not-allowed; }
+    button#saveBtn { margin-top: 15px; width: 100%; padding: 10px; background: #28a745; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+    button#saveBtn:hover { background: #218838; }
+  </style>
+
+  <script>
+    // ---------- Minimal early auth + anti-flash logic ----------
+    // Define token at global scope so later scripts can use it
+    var token = null;
+    try { token = sessionStorage.getItem("token"); } catch (e) { token = null; }
+
+    // Immediately hide the rendered page until we validate token
+    // (visibility hides painted content without changing layout)
+    try { document.documentElement.style.visibility = "hidden"; } catch(e) {}
+
+    if (!token) {
+      // No token -> hide and redirect instantly
+      try { document.documentElement.style.display = "none"; } catch(e) {}
+      window.location.replace("login.html");
+    } else {
+      // valid-ish token present -> allow showing the page
+      try { document.documentElement.style.visibility = "visible"; } catch(e) {}
+    }
+
+    // Before page gets stored in bfcache, blank the body so snapshot is empty
+    function blankBeforeCache() {
+      try {
+        if (document.body) {
+          // remove content so bfcache snapshot contains nothing visible
+          document.body.innerHTML = "";
+        } else {
+          document.documentElement.innerHTML = "";
+        }
+      } catch (e) {}
+    }
+    window.addEventListener("pagehide", blankBeforeCache, {capture: true});
+    window.addEventListener("unload", blankBeforeCache, {capture: true});
+
+    // On pageshow (when user navigates back/forward), re-check token immediately.
+    window.addEventListener("pageshow", function () {
+      try {
+        token = sessionStorage.getItem("token");
+        if (!token) {
+          document.documentElement.style.visibility = "hidden";
+          window.location.replace("login.html");
+        } else {
+          document.documentElement.style.display = "";
+          document.documentElement.style.visibility = "visible";
+        }
+      } catch (e) {
+        document.documentElement.style.visibility = "hidden";
+        window.location.replace("login.html");
+      }
+    });
+    // -----------------------------------------------------------
+  </script>
+</head>
+<body>
+<header>
+  <h1>Profile</h1>
+  <nav>
+    <button id="resetPasswordBtn">Password Reset</button>
+    <button onclick="window.location.replace('dashboard.html')">Dashboard</button>
+  </nav>
+</header>
+
+<main>
+  <form id="profileForm">
+    <div class="field-group">
+      <input type="text" id="username" readonly>
+      <button type="button" disabled>✎</button>
+    </div>
+    <div class="field-group">
+      <input type="email" id="email" readonly>
+      <button type="button" onclick="enableEdit('email')">✎</button>
+    </div>
+    <div class="field-group">
+      <input type="tel" id="phone" readonly>
+      <button type="button" onclick="enableEdit('phone')">✎</button>
+    </div>
+    <div class="field-group">
+      <input type="text" id="pincode" readonly>
+      <button type="button" onclick="enableEdit('pincode')">✎</button>
+    </div>
+    <div class="field-group">
+      <input type="text" id="street" readonly>
+      <button type="button" onclick="enableEdit('street')">✎</button>
+    </div>
+    <div class="field-group">
+      <input type="text" id="address" readonly>
+      <button type="button" onclick="enableEdit('address')">✎</button>
+    </div>
+    <div class="field-group">
+      <input type="text" id="city" readonly>
+      <button type="button" onclick="enableEdit('city')">✎</button>
+    </div>
+    <div class="field-group">
+      <input type="text" id="state" readonly>
+      <button type="button" onclick="enableEdit('state')">✎</button>
+    </div>
+    <div class="field-group">
+      <input type="text" id="country" readonly>
+      <button type="button" disabled>✎</button>
+    </div>
+    <div class="field-group">
+      <input type="date" id="dob" readonly>
+      <button type="button" onclick="enableEdit('dob')">✎</button>
+    </div>
+    <div class="field-group">
+      <select id="gender" disabled>
+        <option value="">Select</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+      </select>
+      <button type="button" disabled>✎</button>
+    </div>
+
+    <button type="submit" id="saveBtn">Save Changes</button>
+  </form>
+</main>
+
+<script>
+  async function loadProfile() {
+    const res = await fetch("http://localhost:4000/api/profile", { headers: { "Authorization": "Bearer " + token } });
+    const data = await res.json();
+    if (!res.ok) { sessionStorage.removeItem("token"); window.location.replace("login.html"); return; }
+    document.getElementById("username").value = data.username;
+    document.getElementById("email").value = data.email;
+    document.getElementById("phone").value = data.phone;
+    document.getElementById("pincode").value = data.pincode || "";
+    document.getElementById("street").value = data.street || "";
+    document.getElementById("address").value = data.address || "";
+    document.getElementById("city").value = data.city || "";
+    document.getElementById("state").value = data.state || "";
+    document.getElementById("country").value = data.country || "";
+    document.getElementById("dob").value = data.dob ? new Date(data.dob).toISOString().substr(0,10) : "";
+    document.getElementById("gender").value = data.gender || "";
+  }
+
+  function enableEdit(fieldId){ document.getElementById(fieldId).removeAttribute("readonly"); document.getElementById(fieldId).focus(); }
+
+  document.getElementById("profileForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const updatedData = {
+      email: document.getElementById("email").value,
+      phone: document.getElementById("phone").value,
+      pincode: document.getElementById("pincode").value,
+      street: document.getElementById("street").value,
+      address: document.getElementById("address").value,
+      city: document.getElementById("city").value,
+      state: document.getElementById("state").value,
+      dob: document.getElementById("dob").value
+    };
+    try {
+      const res = await fetch("http://localhost:4000/api/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+        body: JSON.stringify(updatedData)
+      });
+      if (res.ok) { alert("Profile updated successfully!"); loadProfile(); }
+      else { const data = await res.json(); alert(data.message || "Update failed"); }
+    } catch(err){ console.error(err); alert("Update failed due to network/server error"); }
+  });
+
+  document.getElementById("resetPasswordBtn").addEventListener("click", function() {
+    window.location.replace("passwordreset.html");
+  });
+
+  loadProfile();
+</script>
+</body>
+</html>
